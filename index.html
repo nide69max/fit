@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>体感 Fit · 先算清楚你该吃多少</title>
+<meta name="description" content="为大学生做的减脂起点：用身高体重年龄性别算出 BMI、基础代谢与每日消耗，再生成专属饮食与训练方案。">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<nav class="topbar" data-nav></nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">减脂第一步 · 不是买课，是算账</span>
+      <h1>别再瞎练了。<br>先算清楚你<span class="hl">该吃多少</span>。</h1>
+      <p class="lede">
+        网上大多数减脂教程跳过了一个前提——你连自己每天该摄入多少热量都不知道，就开始抄别人的食谱和训练表。
+        这里先用三个公式把这件事算明白，再给你一份今天就能照着做的方案。
+      </p>
+      <ul class="hero-points">
+        <li>不卖课、不推补剂</li>
+        <li>数据只存在你自己的浏览器</li>
+        <li>公式全公开，结果可复算</li>
+      </ul>
+    </div>
+
+    <section class="card panel" id="form">
+      <div class="panel-head">
+        <h3>你的身体数据</h3>
+        <span>约 30 秒</span>
+      </div>
+
+      <div class="field">
+        <label>性别</label>
+        <div class="seg seg-2" data-seg="sex">
+          <button type="button" data-v="male" class="on">男</button>
+          <button type="button" data-v="female">女</button>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>年龄<span class="unit">岁</span></label>
+          <input class="input" id="age" type="number" inputmode="numeric" min="14" max="70" value="20" placeholder="20">
+        </div>
+        <div class="field">
+          <label>身高<span class="unit">cm</span></label>
+          <input class="input" id="height" type="number" inputmode="numeric" min="140" max="220" value="170" placeholder="170">
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>体重<span class="unit">kg</span></label>
+          <input class="input" id="weight" type="number" inputmode="decimal" step="0.1" min="35" max="200" value="68" placeholder="68">
+        </div>
+        <div class="field">
+          <label>活动量</label>
+          <select class="input" id="activity">
+            <option value="sedentary">久坐 · 几乎不运动</option>
+            <option value="light" selected>轻度 · 每周 1–2 次</option>
+            <option value="moderate">中度 · 每周 3–4 次</option>
+            <option value="active">高强度 · 每周 5–6 次</option>
+            <option value="athlete">极高 · 每天训练</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>目标</label>
+        <div class="seg" data-seg="goal">
+          <button type="button" data-v="lose" class="on">减脂</button>
+          <button type="button" data-v="keep">维持</button>
+          <button type="button" data-v="gain">增肌</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block" id="go">生成我的方案</button>
+      <p class="err" id="err"></p>
+      <p class="form-note">已填入一组示例数据，改成你自己的即可。所有计算都在本机完成，不会上传。</p>
+    </section>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="result" id="result" hidden>
+    <div class="res-top">
+      <div class="card bmi-card">
+        <div>
+          <div class="k" style="font-size:12.5px;color:var(--muted)">BMI · 身体质量指数</div>
+          <div class="bmi-num" id="bmiNum">0<small>kg/m²</small></div>
+          <div class="bmi-label">
+            <span class="badge ok" id="bmiBadge">正常</span>
+            <span id="bmiHint" style="margin-left:8px">中国成人标准 · 18.5–23.9 为正常</span>
+          </div>
+        </div>
+        <div class="bmi-side">
+          <div>健康区间</div>
+          <div style="font-size:15px;color:var(--ink);font-weight:650" id="bmiRange">—</div>
+        </div>
+        <div class="scale" style="grid-column:1/-1">
+          <div class="scale-track" id="scaleTrack">
+            <i style="width:17.5%"></i><i style="width:27.5%"></i><i style="width:20%"></i><i style="width:35%"></i>
+            <span class="scale-pin" id="scalePin" style="left:50%"></span>
+          </div>
+          <div class="scale-ticks" id="scaleTicks" style="position:relative;height:16px"></div>
+        </div>
+      </div>
+
+      <div class="card gauge-card">
+        <div class="gauge">
+          <svg viewBox="0 0 210 118" aria-hidden="true">
+            <path d="M25 105 A80 80 0 0 1 185 105" fill="none" stroke="#eef2f4" stroke-width="13" stroke-linecap="round"/>
+            <path id="gaugeArc" d="M25 105 A80 80 0 0 1 185 105" fill="none" stroke="#0b9e6f" stroke-width="13"
+                  stroke-linecap="round" stroke-dasharray="0 251.33"/>
+          </svg>
+          <div class="gauge-val"><b id="bfNum">—</b><span>体脂率估算 · %</span></div>
+        </div>
+        <div style="margin-top:6px"><span class="badge ok" id="bfBadge">健康</span></div>
+      </div>
+    </div>
+
+    <div class="target-strip">
+      <div><span>每日目标热量</span><br><b id="tKcal">—</b> <span>kcal</span></div>
+      <div class="sep"></div>
+      <div><span>每日热量缺口</span><br><b id="tDef">—</b> <span>kcal</span></div>
+      <div class="sep"></div>
+      <div><span>预计速度</span><br><b id="tSpeed">—</b> <span>kg / 周</span></div>
+      <div class="sep"></div>
+      <div><span>到目标体重约需</span><br><b id="tWeeks">—</b> <span>周</span></div>
+      <a class="btn btn-primary btn-sm" href="diet.html" style="margin-left:auto">看饮食方案 →</a>
+    </div>
+
+    <div class="stats">
+      <div class="card stat">
+        <div class="k">基础代谢 BMR</div>
+        <div class="v" id="sBmr">—<small>kcal</small></div>
+        <div class="d">躺着不动一天也要消耗</div>
+      </div>
+      <div class="card stat">
+        <div class="k">每日总消耗 TDEE</div>
+        <div class="v" id="sTdee">—<small>kcal</small></div>
+        <div class="d" id="sAct">按轻度活动估算</div>
+      </div>
+      <div class="card stat">
+        <div class="k">健康体重范围</div>
+        <div class="v" id="sRange" style="font-size:22px">—</div>
+        <div class="d">BMI 18.5–23.9 对应</div>
+      </div>
+      <div class="card stat">
+        <div class="k">目标体重</div>
+        <div class="v" id="sTarget">—<small>kg</small></div>
+        <div class="d" id="sDelta">—</div>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <h3>三大营养素分配</h3>
+        <p style="color:var(--muted);font-size:13px;margin:6px 0 0">按目标热量换算成每天该吃多少克</p>
+        <div class="macro-bar">
+          <i class="m-p" id="barP" style="width:33%"></i>
+          <i class="m-c" id="barC" style="width:45%"></i>
+          <i class="m-f" id="barF" style="width:22%"></i>
+        </div>
+        <div class="legend">
+          <div class="legend-row"><span class="dot" style="background:#0b9e6f"></span>蛋白质 <span id="lgPctP"></span><b id="lgP"></b></div>
+          <div class="legend-row"><span class="dot" style="background:#f0b93b"></span>碳水化合物 <span id="lgPctC"></span><b id="lgC"></b></div>
+          <div class="legend-row"><span class="dot" style="background:#ff7a45"></span>脂肪 <span id="lgPctF"></span><b id="lgF"></b></div>
+        </div>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)">
+          建议饮水 <b style="color:var(--ink)" id="lgWater">—</b> · 蛋白质按每公斤体重 1.6–1.8g 计算
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>在开始之前，先看这几条</h3>
+        <div class="notes" id="notes"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">原理</span>
+        <h2 style="margin-top:12px">三个公式，没有玄学</h2>
+        <p>你看到的每一个数字都能手算验证。任何不肯把公式写出来的减脂方案，都值得怀疑。</p>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <h3>① 先判断方向</h3>
+        <p style="color:var(--muted);font-size:13.5px;line-height:1.7;margin:10px 0 0">
+          BMI 只回答"大方向对不对"，不回答"你胖不胖"。
+        </p>
+        <div style="margin-top:14px;padding:14px;background:#fbfdfc;border-radius:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--ink-2)">
+          BMI = 体重(kg) ÷ 身高(m)²
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin:12px 0 0;line-height:1.7">
+          同样 BMI 的两个人，体脂率可能差 10 个百分点。所以要再估一次体脂。
+        </p>
+      </div>
+      <div class="card">
+        <h3>② 算出底线</h3>
+        <p style="color:var(--muted);font-size:13.5px;line-height:1.7;margin:10px 0 0">
+          Mifflin-St Jeor 公式，目前临床上最常用的一版。
+        </p>
+        <div style="margin-top:14px;padding:14px;background:#fbfdfc;border-radius:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--ink-2);line-height:1.9">
+          男：10W + 6.25H − 5A + 5<br>
+          女：10W + 6.25H − 5A − 161
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin:12px 0 0;line-height:1.7">
+          再乘活动系数，就是你一天真实的总消耗 TDEE。
+        </p>
+      </div>
+      <div class="card">
+        <h3>③ 制造缺口</h3>
+        <p style="color:var(--muted);font-size:13.5px;line-height:1.7;margin:10px 0 0">
+          1kg 脂肪约 7700 kcal。缺口决定速度，速度决定能不能坚持。
+        </p>
+        <div style="margin-top:14px;padding:14px;background:#fbfdfc;border-radius:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--ink-2);line-height:1.9">
+          每周减重 = 缺口 × 7 ÷ 7700
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin:12px 0 0;line-height:1.7">
+          本站固定用 300–500 kcal 的中等缺口，并把热量下限设在 1200/1500 kcal。
+        </p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <div>
+      <b>体感 Fit</b> · 一个给大学生的减脂起点<br>
+      公式公开、数据本地存储，不上传任何个人信息。
+    </div>
+    <div style="max-width:44ch">
+      本工具基于公开公式做估算，结果仅供自我管理参考，不构成医疗或营养学诊断。
+      若有基础疾病、进食障碍或在服药，请先咨询医生。
+    </div>
+  </div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/core.js"></script>
+<script>
+(function () {
+  const { store, calc, mountNav } = Fit;
+  mountNav('index.html');
+
+  const $ = (id) => document.getElementById(id);
+  const state = { sex: 'male', goal: 'lose' };
+
+  /* 分段控件 */
+  document.querySelectorAll('[data-seg]').forEach((group) => {
+    group.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-v]');
+      if (!btn) return;
+      group.querySelectorAll('button').forEach((b) => b.classList.remove('on'));
+      btn.classList.add('on');
+      state[group.dataset.seg] = btn.dataset.v;
+      run(true);
+    });
+  });
+
+  $('activity').addEventListener('change', () => run(true));
+  $('height').addEventListener('input', () => run(true));
+  $('weight').addEventListener('input', () => run(true));
+  $('age').addEventListener('input', () => run(true));
+
+  function read() {
+    const height = parseFloat($('height').value);
+    const weight = parseFloat($('weight').value);
+    const age = parseInt($('age').value, 10);
+    if (!height || !weight || !age) return null;
+    if (height < 120 || height > 230) return null;
+    if (weight < 30 || weight > 250) return null;
+    if (age < 10 || age > 90) return null;
+    return { sex: state.sex, age, height, weight, activity: $('activity').value, goal: state.goal };
+  }
+
+  /* 半圆表盘 */
+  const ARC = Math.PI * 80;
+  function gauge(pct, color) {
+    $('gaugeArc').setAttribute('stroke-dasharray', `${(pct * ARC).toFixed(1)} ${ARC.toFixed(1)}`);
+    $('gaugeArc').setAttribute('stroke', color);
+  }
+
+  function ticks() {
+    const marks = [15, 18.5, 24, 28, 35];
+    $('scaleTicks').innerHTML = marks.map((m) => {
+      const left = ((m - 15) / 20) * 100;
+      return `<span style="position:absolute;left:${left}%;transform:translateX(${m === 15 ? '0' : m === 35 ? '-100%' : '-50%'});font-size:10.5px;color:#9aa6b5">${m}</span>`;
+    }).join('');
+  }
+
+  function run(silent) {
+    const p = read();
+    if (!p) { $('result').hidden = true; return; }
+    const r = calc(p);
+    store.set(p);
+    $('result').hidden = false;
+
+    $('bmiNum').innerHTML = r.bmi + '<small>kg/m²</small>';
+    const badge = $('bmiBadge');
+    badge.className = 'badge ' + r.bmiCat.cls;
+    badge.textContent = r.bmiCat.name;
+    $('bmiRange').textContent = r.lo + ' – ' + r.hi + ' kg';
+    $('scalePin').style.left = Math.min(97, Math.max(2, ((r.bmi - 15) / 20) * 100)) + '%';
+
+    const bfColor = { ok: '#0b9e6f', warn: '#d9891a', high: '#e0483f', low: '#2f6fdb' }[r.bfCat.cls];
+    $('bfNum').textContent = r.bf.toFixed(1);
+    $('bfNum').style.color = bfColor;
+    gauge(Math.min(1, Math.max(0.02, (r.bf - 5) / 35)), bfColor);
+    const bfb = $('bfBadge');
+    bfb.className = 'badge ' + r.bfCat.cls;
+    bfb.textContent = '体脂' + r.bfCat.name;
+
+    $('tKcal').textContent = r.kcal;
+    $('tDef').textContent = r.deficit > 0 ? '−' + r.deficit : '0';
+    $('tSpeed').textContent = r.weeklyKg > 0 ? r.weeklyKg.toFixed(2) : '—';
+    $('tWeeks').textContent = r.weeks > 0 ? r.weeks : '—';
+
+    $('sBmr').innerHTML = r.bmr + '<small>kcal</small>';
+    $('sTdee').innerHTML = r.tdee + '<small>kcal</small>';
+    $('sAct').textContent = '按「' + r.act.label + '」估算';
+    $('sRange').textContent = r.lo + ' – ' + r.hi + ' kg';
+    $('sTarget').innerHTML = r.targetW + '<small>kg</small>';
+    const delta = r.targetW - p.weight;
+    $('sDelta').textContent = Math.abs(delta) < 0.3
+      ? '已接近目标体重'
+      : (delta < 0 ? '还需减 ' : '还需增 ') + Math.abs(delta).toFixed(1) + ' kg';
+
+    const { p: pg, c: cg, f: fg } = r.macros;
+    const mk = pg * 4 + cg * 4 + fg * 9;
+    const pp = Math.round((pg * 4 / mk) * 100), pc = Math.round((cg * 4 / mk) * 100), pf = 100 - pp - pc;
+    $('barP').style.width = pp + '%'; $('barC').style.width = pc + '%'; $('barF').style.width = pf + '%';
+    $('lgP').textContent = pg + ' g'; $('lgC').textContent = cg + ' g'; $('lgF').textContent = fg + ' g';
+    $('lgPctP').textContent = '（' + pp + '%）'; $('lgPctC').textContent = '（' + pc + '%）'; $('lgPctF').textContent = '（' + pf + '%）';
+    $('lgWater').textContent = (r.water / 1000).toFixed(1) + ' L';
+
+    $('notes').innerHTML = r.notes.length
+      ? r.notes.map((n) => `<div class="note">${n}</div>`).join('')
+      : '<div class="note">你的数据和目标很匹配，按下面的方案执行即可。前两周先记录体重和围度，别只看秤。</div>';
+
+    if (!silent) $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* URL 参数回填，方便分享和截图 */
+  const q = new URLSearchParams(location.search);
+  if (q.get('h')) $('height').value = q.get('h');
+  if (q.get('w')) $('weight').value = q.get('w');
+  if (q.get('a')) $('age').value = q.get('a');
+  if (q.get('s')) {
+    state.sex = q.get('s') === 'f' ? 'female' : 'male';
+    document.querySelectorAll('[data-seg="sex"] button').forEach((b) =>
+      b.classList.toggle('on', b.dataset.v === state.sex));
+  }
+  if (q.get('act')) $('activity').value = q.get('act');
+  if (q.get('g')) {
+    state.goal = q.get('g');
+    document.querySelectorAll('[data-seg="goal"] button').forEach((b) =>
+      b.classList.toggle('on', b.dataset.v === state.goal));
+  }
+
+  $('go').addEventListener('click', () => {
+    const p = read();
+    if (!p) {
+      const err = $('err');
+      err.textContent = '请填写有效的身高、体重和年龄（身高 120–230cm，体重 30–250kg）。';
+      err.classList.add('on');
+      return;
+    }
+    $('err').classList.remove('on');
+    run(false);
+  });
+
+  ticks();
+  run(true);
+
+  if (q.get('need')) {
+    const err = $('err');
+    err.textContent = '先填一下身高体重和年龄，我才能给你算方案。';
+    err.classList.add('on');
+  }
+})();
+</script>
+</body>
+</html>

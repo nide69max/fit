@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>食物热量库 · 体感 Fit</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .food.open { border-color: #bfe6d6; box-shadow: var(--shadow-lift); }
+  .food .calc { grid-column: 1 / -1; margin-top: 4px; padding-top: 14px; border-top: 1px dashed var(--line); display: none; }
+  .food.open .calc { display: block; }
+  .calc-row { display: flex; align-items: center; gap: 14px; }
+  .calc-row input[type="range"] { flex: 1; accent-color: var(--brand); height: 4px; }
+  .calc-out { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .calc-out b { font-size: 18px; color: var(--warm); font-weight: 720; letter-spacing: -.02em; }
+  .kcal-hot { color: var(--red); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 18px; }
+  .count { font-size: 13px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<nav class="topbar" data-nav></nav>
+
+<main class="wrap" style="padding-top:40px">
+
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">食物库</span>
+      <h1 style="margin-top:14px">100g 到底有多少</h1>
+      <p>"100g 米饭"这四个字没有任何画面感。这一页把每样食物换算成你能看见的份量，点开还能改成你实际的重量。</p>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path>
+      </svg>
+      <input class="input" id="q" type="search" placeholder="搜食物：鸡胸、米饭、奶茶">
+    </div>
+    <select class="input" id="sort" style="width:auto;min-width:150px">
+      <option value="cat">按分类排列</option>
+      <option value="desc">热量从高到低</option>
+      <option value="asc">热量从低到高</option>
+      <option value="protein">蛋白质从高到低</option>
+    </select>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="chips" id="cats" style="margin-bottom:22px"></div>
+  <div class="grid-3" id="list"></div>
+
+  <div class="card" style="margin-top:24px;display:flex;gap:14px;align-items:flex-start">
+    <div style="font-size:19px;color:var(--brand);line-height:1.2">◎</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.75">
+      <b style="color:var(--ink)">怎么用这一页：</b>
+      先记住三个"锚点"——100g 米饭 116 kcal、100g 鸡胸肉 133 kcal、100g 青菜 20–35 kcal。
+      有这三个数，你在食堂不用称也知道自己大概吃了多少。热量高的食物不是不能吃，是要知道它占了你多少额度。
+    </div>
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <div><b>体感 Fit</b> · 数据参考《中国食物成分表》常见条目，按可食部计。</div>
+    <div style="max-width:44ch">同一种食物因品种、部位、烹饪方式不同，实际热量会有 ±15% 的浮动，不必精确到个位。</div>
+  </div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/core.js"></script>
+<script>
+(function () {
+  Fit.mountNav('foods.html');
+
+  const CATS = ['全部', '主食', '肉蛋', '奶豆', '蔬菜', '水果', '坚果零食', '饮品', '快餐', '调味'];
+  let cat = '全部';
+  let sort = 'cat';
+  let kw = '';
+  const open = new Set();
+
+  document.getElementById('cats').innerHTML = CATS
+    .map((c) => `<button class="chip ${c === '全部' ? 'on' : ''}" data-c="${c}">${c}</button>`)
+    .join('');
+
+  document.getElementById('cats').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    cat = b.dataset.c;
+    document.querySelectorAll('#cats .chip').forEach((x) => x.classList.toggle('on', x === b));
+    render();
+  });
+
+  document.getElementById('q').addEventListener('input', (e) => { kw = e.target.value.trim(); render(); });
+  document.getElementById('sort').addEventListener('change', (e) => { sort = e.target.value; render(); });
+
+  function listData() {
+    let arr = FOODS.slice();
+    if (cat !== '全部') arr = arr.filter((f) => f.cat === cat);
+    if (kw) arr = arr.filter((f) => f.n.includes(kw) || f.cat.includes(kw));
+    if (sort === 'desc') arr.sort((a, b) => b.kcal - a.kcal);
+    else if (sort === 'asc') arr.sort((a, b) => a.kcal - b.kcal);
+    else if (sort === 'protein') arr.sort((a, b) => b.p - a.p);
+    return arr;
+  }
+
+  function render() {
+    const arr = listData();
+    document.getElementById('count').textContent = `共 ${arr.length} 种`;
+    document.getElementById('list').innerHTML = arr.map((f) => {
+      const isOpen = open.has(f.id);
+      const hot = f.kcal >= 400;
+      return `<div class="food ${isOpen ? 'open' : ''}" data-id="${f.id}">
+        <h4>${f.n}<span class="cat">${f.cat}</span></h4>
+        <div class="kcal ${hot ? 'kcal-hot' : ''}">${f.kcal}<small>kcal / 100g</small></div>
+        <div class="ref">${f.ref}</div>
+        <div class="micro">
+          <span>蛋白 <b>${f.p}</b>g</span>
+          <span>碳水 <b>${f.c}</b>g</span>
+          <span>脂肪 <b>${f.f}</b>g</span>
+        </div>
+        <div class="calc">
+          <div class="calc-row">
+            <input type="range" min="0" max="500" step="5" value="100" data-range>
+            <span class="calc-out"><b data-kcal>${f.kcal}</b> kcal</span>
+          </div>
+          <div style="font-size:11.5px;color:#93a0b0;margin-top:6px" data-macro>
+            ${f.p}g 蛋白 · ${f.c}g 碳水 · ${f.f}g 脂肪
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('list').addEventListener('click', (e) => {
+    const card = e.target.closest('.food');
+    if (!card) return;
+    if (e.target.matches('input[type="range"]')) return;
+    const id = card.dataset.id;
+    if (open.has(id)) open.delete(id); else open.add(id);
+    card.classList.toggle('open');
+  });
+
+  document.getElementById('list').addEventListener('input', (e) => {
+    if (!e.target.matches('input[type="range"]')) return;
+    const card = e.target.closest('.food');
+    const f = FOODS.find((x) => x.id === card.dataset.id);
+    const g = +e.target.value;
+    const k = g / 100;
+    card.querySelector('[data-kcal]').textContent = Math.round(f.kcal * k);
+    card.querySelector('[data-macro]').textContent =
+      `${(f.p * k).toFixed(1)}g 蛋白 · ${(f.c * k).toFixed(1)}g 碳水 · ${(f.f * k).toFixed(1)}g 脂肪`;
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动作库 · 体感 Fit</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .filter-block { margin-bottom: 14px; }
+  .filter-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; letter-spacing: .02em; }
+  .ex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 8px; }
+  @media (max-width: 980px) { .ex-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 680px) { .ex-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<nav class="topbar" data-nav></nav>
+
+<main class="wrap" style="padding-top:40px">
+
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">动作库</span>
+      <h1 style="margin-top:14px">每个动作，怎么练、错在哪</h1>
+      <p>不堆动作清单。每个动作都写了发力要点、最常见的两个错误，以及按你体重算出的实际消耗。</p>
+    </div>
+  </div>
+
+  <div class="card" style="padding:20px 22px;margin-bottom:22px">
+    <div class="filter-block">
+      <div class="filter-label">练哪里</div>
+      <div class="chips" data-group="part"></div>
+    </div>
+    <div class="filter-block" style="margin-bottom:0">
+      <div class="filter-label">器械条件</div>
+      <div class="chips" data-group="equip"></div>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+    <div class="filter-label" style="margin:0">难度</div>
+    <div class="count" id="count" style="font-size:13px;color:var(--muted)"></div>
+  </div>
+  <div class="chips" data-group="level" style="margin-bottom:18px"></div>
+
+  <div class="ex-grid" id="list"></div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <div><b>体感 Fit</b> · 消耗按 MET 值 × 体重 × 时间估算，实际因强度和个体差异浮动。</div>
+    <div style="max-width:44ch">动作出现关节疼痛时立即停止。既往有膝、腰、肩伤史，请先咨询康复科或教练。</div>
+  </div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/core.js"></script>
+<script>
+(function () {
+  Fit.mountNav('exercises.html');
+
+  const profile = Fit.store.get();
+  const weight = profile ? profile.weight : 60;
+  const hasProfile = !!profile;
+
+  const GROUPS = {
+    part:  ['全部', '腿臀', '胸肩', '背', '肩臂', '核心', '有氧', '全身', '恢复'],
+    equip: ['全部', '徒手', '哑铃', '器械'],
+    level: ['全部', '入门', '进阶'],
+  };
+  const state = { part: '全部', equip: '全部', level: '全部' };
+
+  Object.keys(GROUPS).forEach((g) => {
+    const host = document.querySelector(`[data-group="${g}"]`);
+    host.innerHTML = GROUPS[g]
+      .map((v) => `<button class="chip ${v === '全部' ? 'on' : ''}" data-g="${g}" data-v="${v}">${v}</button>`)
+      .join('');
+  });
+
+  document.body.addEventListener('click', (e) => {
+    const b = e.target.closest('.chip[data-g]');
+    if (!b) return;
+    const g = b.dataset.g;
+    state[g] = b.dataset.v;
+    document.querySelectorAll(`.chip[data-g="${g}"]`).forEach((x) => x.classList.toggle('on', x === b));
+    render();
+  });
+
+  function render() {
+    const arr = EXERCISES.filter(
+      (x) =>
+        (state.part === '全部' || x.part === state.part) &&
+        (state.equip === '全部' || x.equip === state.equip) &&
+        (state.level === '全部' || x.level === state.level)
+    );
+    document.getElementById('count').textContent =
+      `${arr.length} 个动作 · 消耗按体重 ${weight}kg 估算`;
+
+    document.getElementById('list').innerHTML = arr.length
+      ? arr.map((x) => {
+          const burn = Math.round((x.met * weight * 20) / 60);
+          return `<article class="ex">
+            <div class="ex-head">
+              <h4>${x.n}</h4>
+              <span class="tagx warm">${x.level}</span>
+            </div>
+            <div class="meta">
+              <span class="tagx brand">${x.part}</span>
+              <span class="tagx">${x.equip}</span>
+              <span class="tagx">MET ${x.met}</span>
+            </div>
+            <div class="sets">${x.sets} · 组间休息 ${x.rest}</div>
+            <ul class="cues">${x.cues.map((c) => `<li>${c}</li>`).join('')}</ul>
+            <div class="wrong"><b>常见错误</b><span>${x.wrong.join('；')}</span></div>
+            <div class="tip">${x.tip}<br><span style="color:var(--warm);font-weight:600">约 ${burn} kcal / 20 分钟</span></div>
+          </article>`;
+        }).join('')
+      : `<div class="empty" style="grid-column:1/-1">
+           <div class="empty-ico">◎</div><h3>这个组合下没有动作</h3>
+           <p>试试放宽器械条件，或者把难度换成"全部"。</p>
+         </div>`;
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
